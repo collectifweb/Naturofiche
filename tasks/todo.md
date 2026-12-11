@@ -300,6 +300,8 @@ Objectif : conserver les questions/réponses quand on revient sur une fiche ou u
   reconnecté seul (connexion, statut, fiche en 200).
 - [ ] **Redémarrage du serveur** demandé par Ubuntu (AppArmor) ; une dizaine de services gardent d'anciennes
   bibliothèques en mémoire. Pas urgent : à faire à un creux, avec un instantané OVH avant, commande lancée par Alexandre.
+  Constaté le 11/12/2026 (`uptime -s`) : le serveur a redémarré le 28/11 à 2 h 00 (heure de Toronto) et naturofiche
+  est reparti par la crontab `@reboot`. Qui l'a lancé, et si l'avis d'Ubuntu est levé : non vérifié.
 - [ ] Supprimer la sauvegarde `/var/backups/mariadb-avant-maj-20261022-0343.sql.gz` après quelques jours stables.
 - [ ] Hors projet : n8n (Docker) tourne avec son propre Node 24.18.1, non couvert par la mise à jour de Node.
 

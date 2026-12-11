@@ -48,7 +48,7 @@ npm run build && ls .next/standalone/server.js
 rm -rf .next/standalone/.next/server/route-cache   # créé si le build a servi en local (essai)
 S='ssh naturo@51.222.85.63'; D='naturo@51.222.85.63:webapps/app-naturo'
 # 1. Sauvegarde du dossier de l'app
-$S 'mkdir -p ~/sauvegardes && tar czf ~/sauvegardes/app-naturo-$(date +%Y%m%d-%H%M).tgz --exclude="node_modules.npm-failed-*" -C ~/webapps app-naturo'
+$S 'umask 077; mkdir -p ~/sauvegardes && tar czf ~/sauvegardes/app-naturo-$(date +%Y%m%d-%H%M).tgz --exclude="node_modules.npm-failed-*" -C ~/webapps app-naturo'
 # 2. Envoi (sans .env ni storage)
 rsync -a --exclude='.env*' --exclude='storage/' .next/standalone/ "$D/"
 rsync -a .next/static/ "$D/.next/static/"
@@ -64,11 +64,19 @@ $S 'cd ~/webapps/app-naturo && env -i HOME="$HOME" PATH="$PATH" bash -c "set -a;
 - `curl -s -X POST https://naturo.le-caribou.ca/api/import` → 401.
 - `curl -s https://naturo.le-caribou.ca/login | grep -o '\\"b\\":\\"[^\\]*'` → le `BUILD_ID` du build envoyé
   (sinon le cache de pages n'a pas été vidé).
-- Connexion avec le mot de passe, puis accueil, une fiche, un quiz.
+- Connexion avec le mot de passe, puis accueil, une fiche, un quiz. Sans le mot de passe sous la main : depuis le
+  serveur, un `node -e` lancé après `set -a; . ./.env` se connecte à `http://127.0.0.1:3001/api/login` avec
+  `process.env.ACCESS_PASSWORD` (jamais affiché) et lit les pages en GET (fait le 11/12/2026 ; aucune écriture).
 - Journaux : `~/.pm2/logs/`.
 
 ### Retour arrière
-Restaurer l'archive de l'étape 1 (`tar xzf ~/sauvegardes/<archive>.tgz -C ~/webapps`), puis l'étape 3.
+Restaurer l'archive de l'étape 1 (`tar xzf ~/sauvegardes/<archive>.tgz -C ~/webapps`), puis les étapes 2 bis
+(sinon les pages statiques du build retiré restent servies) et 3.
+
+### Sauvegardes
+L'archive de l'étape 1 contient le `.env` (clé API, mot de passe de la base) : `umask 077` la rend lisible par
+`naturo` seul (celles du 11/11 étaient en `rw-rw-r--`). Elle ne sert qu'à revenir en arrière : la supprimer une fois
+la version jugée stable. Ménage du 11/12/2026 : `~/sauvegardes` vidé.
 
 ---
 
