@@ -421,4 +421,19 @@ relayées), jugés non atteignables ici, mais Next tourne en production. effect 
   pages se recrée bien à la première visite de `/login` et `/import`, sous les mêmes noms que sur le serveur.
   Conteneur, script et cache local supprimés ensuite.
 - [x] Doc (CLAUDE.md, DEPLOY.md, leçons), commit et push.
-- [ ] Mise en ligne selon `tasks/DEPLOY.md`, seulement sur l'accord d'Alexandre.
+- [x] Mise en ligne selon `tasks/DEPLOY.md`, sur l'accord d'Alexandre (« go », 12 h 01) : le 11/12 à 12 h 02 (heure de
+  Toronto). Sauvegarde `~/sauvegardes/app-naturo-20261211-1701.tgz` (90 Mo, `.env` compris, lisible par `naturo`
+  seul). Build envoyé : `UwtU6q5OQXi3R16xSRqBn`, celui de l'essai local ; trois envois en code 0 ; mêmes 33 paquets
+  dans `node_modules` des deux côtés, aucun reste d'un ancien build ; `.env` serveur inchangé (daté du 11/11). Cache de
+  pages vidé, redémarrage PM2 en relisant le `.env` + `pm2 save`.
+  - Contrôles : process `next-server (v16.4.5)`, Node 24.22.1, mot de passe rempli, modèles 5.5 ; `/` → 307 vers
+    `/login` + noindex ; `POST /api/import` → 401 ; mauvais mot de passe → 401 ; `/login` en ligne porte enfin le build
+    envoyé ; icône par l'optimiseur d'images → 200. Connecté depuis le serveur (lecture seule) : accueil, tableau de
+    bord, une fiche, révision, examen, usage, Q&A, import et statut du cours actif en 200. Journal d'erreurs : rien
+    depuis le redémarrage. Le cache de pages s'est recréé avec le nouveau build (`/login`, `/import`).
+  - Vu au passage, hors périmètre : 28 erreurs « Server Reference ID » et quelques « Failed to find Server Action »
+    au journal entre le 14 et le 25/11, probablement des robots qui sondent Next (déduction, non creusé).
+
+**Bilan.** Next 16.4.5 en production, `npm audit` à 0, surcharge effect en place. Le build « inconnu » vu par l'audit
+était le cache de pages de Next, laissé par le build du 17/10 ; il se vide désormais à chaque envoi (étape 2 bis).
+Sauvegardes à proposer au ménage une fois la version vérifiée : les cinq archives antérieures de `~/sauvegardes`.
