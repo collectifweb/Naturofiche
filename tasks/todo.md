@@ -437,5 +437,6 @@ relayées), jugés non atteignables ici, mais Next tourne en production. effect 
 **Bilan.** Next 16.4.5 en production, `npm audit` à 0, surcharge effect en place. Le build « inconnu » vu par l'audit
 était le cache de pages de Next, laissé par le build du 17/10 ; il se vide désormais à chaque envoi (étape 2 bis).
 Ménage fait sur l'accord d'Alexandre (12 h 04) : les cinq archives antérieures de `~/sauvegardes` supprimées (deux du
-17/10, deux du 11/11, `node_modules.npm-failed-…`, environ 400 Mo). Reste `app-naturo-20261211-1701.tgz`, de quoi
-revenir en arrière : à supprimer quand la version sera jugée stable.
+17/10, deux du 11/11, `node_modules.npm-failed-…`, environ 400 Mo). `app-naturo-20261211-1701.tgz` supprimée à son
+tour sur son accord (12 h 37), après contrôle (app en ligne, un seul redémarrage, le mien, journal d'erreurs intact
+depuis le 25/11). `~/sauvegardes` est vide.
