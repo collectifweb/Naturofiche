@@ -387,3 +387,38 @@ d'outils de développement ; le SDK Anthropic est la seule pièce qui touche la 
 
 **Bilan.** `npm audit` à 0, SDK Anthropic sur la version d'API courante, modèles 5.5 en production. Restent trois
 surcharges npm à retirer quand l'amont suivra (voir CLAUDE.md, « Surcharges npm »).
+
+
+## Next 16.4.5 et effect 3.22.1 — 11/12/2026 (audit de sécurité du 11/12, consigne du Chef Le Caribou)
+
+Audit : next 16.4.2 a sept avis moyens (cache « use cache », runtime Edge, SVG dans l'optimiseur d'images, réponses
+relayées), jugés non atteignables ici, mais Next tourne en production. effect 3.21.0 (CLI prisma, développement) : un avis.
+
+- [x] Vérifier ce qui tourne en ligne : l'audit a vu un autre build que celui du 11/11 (ligne 383).
+  Relevé sur le serveur (lecture seule, 11 h 53 heure de Toronto) : **pas de mise en ligne oubliée.** Le process
+  `naturofiche` tourne sur le build du 11/11 (`.next/BUILD_ID` = `icscsgs6B0DYmRcUW9Cjy`, fichiers du 11/11 à 14 h 37,
+  `next-server (v16.4.2)`), redémarré le 28/11 à 2 h 01 avec le serveur (démarrage du système à 2 h 00, crontab
+  `@reboot`). Mais `/login` et `/import` sortent du cache de pages de Next (`.next/server/route-cache/`, écrit le
+  17/10 à 22 h 36 par le build `h516yN82OfJArX56N1cBh`), et `/_not-found` d'un cache du 26/10 (build
+  `_jW2IJRqQ4T68ncXz54jO`). Next lit ce cache avant la page du build, et son nom ne dépend que de la route : nos envois
+  ne l'ont jamais remplacé. Ces pages pointent vers d'anciens fichiers JS et CSS restés sur le serveur. Correctif :
+  étape 2 bis de `DEPLOY.md` (vider le dossier à chaque envoi).
+- [x] `next` et `eslint-config-next` 16.4.2 → 16.4.5 ; surcharge `effect 3.22.1` sous `@prisma/config`.
+- [x] `npm audit`, `prisma validate` + `generate`, `tsc`, lint, build.
+  - Après la montée : deux alertes d'outils de développement restaient (cross-spawn 7.0.6, critique mais Windows
+    seulement, via eslint ; minimatch 11.0.8, basse, sous typescript-estree). `npm update cross-spawn minimatch` :
+    7.1.2 et 11.0.12, dans les plages déjà déclarées, seules lignes changées du verrou. `npm audit` : **0**.
+  - `prisma validate`, `generate` : OK ; @prisma/config charge bien effect 3.22.1. `tsc`, lint : verts.
+  - Build vert ; `.next/standalone` embarque next 16.4.5, `server.js` à la racine, aucun paquet `effect`.
+- [x] Essai local du build de production sur une base MariaDB 11.4 jetable (Docker), puis base supprimée.
+  11 h 57 → 11 h 58 : `node server.js` du build autonome, mot de passe d'essai, petit cours fabriqué par un script
+  jetable. Sans connexion : `/` → 307 vers `/login` + noindex, `POST /api/import` et `/api/…/status` → 401, mauvais mot
+  de passe → 401. Connecté : 9 pages et 2 routes en 200 (accueil, import, tableau de bord, fiche avec tableau,
+  révision, examen, usage, Q&A, corrigé ; statut, historique Q&A), manifeste, `sw.js`, icône PNG par l'optimiseur
+  d'images en 200 ; un SVG par l'optimiseur → 400 (attendu, `dangerouslyAllowSVG` désactivé). Écritures : progression
+  (score 100, fiche suivante renvoyée), révision (boîtes 2 et 1), une vraie question au Q&A (Haiku 5.5, 2,0 s, source
+  cours, 690/81 jetons journalisés). Journal du serveur : seule ligne, le refus du SVG demandé exprès. Le cache de
+  pages se recrée bien à la première visite de `/login` et `/import`, sous les mêmes noms que sur le serveur.
+  Conteneur, script et cache local supprimés ensuite.
+- [x] Doc (CLAUDE.md, DEPLOY.md, leçons), commit et push.
+- [ ] Mise en ligne selon `tasks/DEPLOY.md`, seulement sur l'accord d'Alexandre.

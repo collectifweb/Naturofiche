@@ -30,6 +30,11 @@ Relevé sur le serveur le 17/10/2026.
   le process garde l'ancienne version en mémoire : relancer avec l'étape 3, puis contrôler
   `pm2 describe naturofiche | grep "node.js version"`. Le gestionnaire PM2 aussi : `pm2 update` (relance l'app depuis
   `pm2 save`, quelques secondes de coupure).
+- **Cache de pages de Next (16.4+)** : à la première visite, le serveur recopie chaque page statique (`/login`,
+  `/import`, `/_not-found`) dans `.next/server/route-cache/`, et la sert ensuite de là, avant celle du build. Le nom
+  du dossier ne dépend que de la route, pas du build : un nouvel envoi ne le remplace pas. Relevé le 11/12/2026 :
+  `/login` et `/import` venaient encore du build du 17/10 (`h516yN82OfJArX56N1cBh`) alors que le build du 11/11
+  tournait. D'où l'étape 2 bis : vider ce dossier avant le redémarrage (simple cache, Next le recrée).
 - Jamais de `rsync --delete`. Revers : un fichier retiré du build **reste** sur le serveur. Quand npm
   dédoublonne un paquet (ex. 17/10/2026 : `@prisma/adapter-mariadb/node_modules/mariadb` 3.4.7 remplacé par la
   copie principale 3.5.4), supprimer à la main l'ancienne copie imbriquée sur le serveur, sinon Node continue de la
@@ -40,6 +45,7 @@ Relevé sur le serveur le 17/10/2026.
 ```bash
 export PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH"
 npm run build && ls .next/standalone/server.js
+rm -rf .next/standalone/.next/server/route-cache   # créé si le build a servi en local (essai)
 S='ssh naturo@51.222.85.63'; D='naturo@51.222.85.63:webapps/app-naturo'
 # 1. Sauvegarde du dossier de l'app
 $S 'mkdir -p ~/sauvegardes && tar czf ~/sauvegardes/app-naturo-$(date +%Y%m%d-%H%M).tgz --exclude="node_modules.npm-failed-*" -C ~/webapps app-naturo'
@@ -47,6 +53,8 @@ $S 'mkdir -p ~/sauvegardes && tar czf ~/sauvegardes/app-naturo-$(date +%Y%m%d-%H
 rsync -a --exclude='.env*' --exclude='storage/' .next/standalone/ "$D/"
 rsync -a .next/static/ "$D/.next/static/"
 rsync -a public/ "$D/public/"
+# 2 bis. Vider le cache de pages de Next, sinon les pages statiques de l'ancien build restent servies
+$S 'rm -rf ~/webapps/app-naturo/.next/server/route-cache'
 # 3. Redémarrage en relisant le .env du serveur
 $S 'cd ~/webapps/app-naturo && env -i HOME="$HOME" PATH="$PATH" bash -c "set -a; . ./.env; set +a; ~/pm2-local/node_modules/.bin/pm2 restart naturofiche --update-env" && ~/pm2-local/node_modules/.bin/pm2 save'
 ```
@@ -54,6 +62,8 @@ $S 'cd ~/webapps/app-naturo && env -i HOME="$HOME" PATH="$PATH" bash -c "set -a;
 ### Vérifications
 - `curl -sI https://naturo.le-caribou.ca/` → 307 vers `/login`, en-tête `x-robots-tag: noindex, nofollow`.
 - `curl -s -X POST https://naturo.le-caribou.ca/api/import` → 401.
+- `curl -s https://naturo.le-caribou.ca/login | grep -o '\\"b\\":\\"[^\\]*'` → le `BUILD_ID` du build envoyé
+  (sinon le cache de pages n'a pas été vidé).
 - Connexion avec le mot de passe, puis accueil, une fiche, un quiz.
 - Journaux : `~/.pm2/logs/`.
 

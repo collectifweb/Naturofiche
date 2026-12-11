@@ -262,3 +262,13 @@ Patterns appris pendant le développement, pour éviter de répéter les erreurs
 - **Tailwind lit aussi les notes du projet** (`tasks/*.md`…) : un mot comme `static` dans une leçon fait naître une
   classe `.static`. Une comparaison de CSS compilé avant/après doit en tenir compte (11/11/2026, 24 octets d'écart
   sans rapport avec le changement testé).
+- **Un `BUILD_ID` en ligne différent du dernier envoi ne prouve pas une mise en ligne oubliée.** Le 11/12/2026, l'audit
+  lisait dans `/login` le build du 17/10 alors que le serveur tournait sur celui du 11/11. Cause : Next 16.4 recopie
+  chaque page statique dans `.next/server/route-cache/<type>/<sha256 de la route>/$/` à la première visite et la sert
+  de là ensuite ; le nom ne dépend pas du build, et nos envois sans `--delete` n'y touchent pas. Avant de conclure,
+  comparer `.next/BUILD_ID` du serveur, la date de démarrage du process et ce dossier. Vider le cache à chaque envoi
+  (étape 2 bis de `DEPLOY.md`).
+- **Les « error parsing connection string file:./dev.db » d'un `npm run build` local viennent du `.env` local**, qui
+  pointe encore l'ancienne base SQLite : `src/lib/prisma.ts` construit l'adaptateur MariaDB à l'import du module. Avec
+  une vraie adresse `mysql://` dans l'environnement, le build n'affiche plus aucune erreur (vérifié le 11/12/2026) ; avec
+  le `.env` local, il aboutit quand même (code 0). Cette adresse n'est pas inscrite dans le JavaScript du build.
